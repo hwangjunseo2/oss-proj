@@ -7,6 +7,7 @@ from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
+    ENEMY_SPAWN_MIN_MS, SPAWN_SPEEDUP_SCORE, SPAWN_SPEEDUP_MS
 )
 from entities import Background, Player, Enemy
 
@@ -62,6 +63,8 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.spawn_interval = ENEMY_SPAWN_MS
+        pygame.time.set_timer(SPAWN_ENEMY, self.spawn_interval)
         self.paused = False
 
     # ---------------- 입력 ----------------
@@ -121,6 +124,12 @@ class Game:
         #           힌트: pygame.sprite.spritecollide
         crashed = pygame.sprite.spritecollide(self.player, self.enemies, True)
         self.lives -= len(crashed)
+
+        # 50점마다 적 생성 시간 간격이 50ms 줄어들며, 하한치는 250ms
+        new_interval = max(ENEMY_SPAWN_MIN_MS, ENEMY_SPAWN_MS - (self.score // SPAWN_SPEEDUP_SCORE) * SPAWN_SPEEDUP_MS)
+        if new_interval != self.spawn_interval:
+            self.spawn_interval = new_interval
+            pygame.time.set_timer(SPAWN_ENEMY, self.spawn_interval)
 
         # 화면 아래로 지나간 적은 없앨 것.
         for enemy in list(self.enemies):
